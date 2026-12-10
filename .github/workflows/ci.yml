@@ -13,6 +13,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      # Maven Central limite les téléchargements (429) : 3 JDK à la fois, nouveaux essais dans
+      # .mvn/maven.config.
+      max-parallel: 3
       matrix:
         java: [8, 11, 17, 21, 25, 27]
     steps:
