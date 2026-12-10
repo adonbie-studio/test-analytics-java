@@ -8,3 +8,8 @@ updates:
       # Java 8 : TestNG 7.6+ exige Java 11 (dépendance de compilation, fournie par le projet).
       - dependency-name: org.testng:testng
         versions: [">=7.6"]
+      # JUnit 6 exige Java 17 : le module reste en JUnit 5 pour tourner sur Java 8.
+      - dependency-name: org.junit.jupiter:*
+        versions: [">=6"]
+      - dependency-name: org.junit.platform:*
+        versions: [">=6"]
