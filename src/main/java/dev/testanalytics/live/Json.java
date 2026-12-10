@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** JSON minimal, sans dépendance : écriture des événements, lecture de champs texte simples. */
+/** JSON sans dépendance : écriture des événements, lecture des champs texte utiles des réponses. */
 final class Json {
     private Json() {}
 

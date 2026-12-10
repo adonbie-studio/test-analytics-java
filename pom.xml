@@ -8,7 +8,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.adonbie-studio</groupId>
   <artifactId>test-analytics-live</artifactId>
-  <version>1.0.0</version>
+  <version>1.0.1</version>
   <name>Test Analytics live (JUnit 5, TestNG)</name>
   <description>Listeners live de Test Analytics pour JUnit 5 et TestNG, sans dépendance.</description>
   <url>https://github.com/adonbie-studio/test-analytics-java</url>

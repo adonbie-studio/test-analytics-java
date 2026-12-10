@@ -7,7 +7,7 @@ Listeners live de Test Analytics pour JUnit 5 (JUnit Platform) et TestNG, décou
 <dependency>
   <groupId>io.github.adonbie-studio</groupId>
   <artifactId>test-analytics-live</artifactId>
-  <version>1.0.0</version>
+  <version>1.0.1</version>
   <scope>test</scope>
 </dependency>
 ```

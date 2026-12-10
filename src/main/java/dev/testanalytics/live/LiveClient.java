@@ -26,10 +26,10 @@ import java.util.zip.GZIPOutputStream;
 
 /**
  * Client live de Test Analytics pour la JVM, même contrat que les clients Python et
- * JavaScript (docs/integration/live-contract.md). Un fil d'arrière-plan ouvre la session puis
+ * JavaScript (contrat live v1, guide d'intégration de votre instance). Un fil d'arrière-plan ouvre la session puis
  * envoie les événements par lots compressés chaque seconde ; à l'arrêt de la JVM, il envoie
  * RUN_FINISHED et les derniers événements (10 s au plus). Le live ne gêne jamais les tests :
- * toute erreur le désactive en silence, le rapport final fait foi.
+ * toute erreur le désactive avec un avertissement, le rapport final fait foi.
  *
  * <p>Variables : TEST_ANALYTICS_LIVE=1, TEST_ANALYTICS_URL, TEST_ANALYTICS_API_KEY (sinon
  * `test-analytics login`), TEST_ANALYTICS_PROJECT, TEST_ANALYTICS_RUN_ID (sinon CI, sinon
@@ -375,7 +375,7 @@ public final class LiveClient {
 
     // --- Outils ---
 
-    // HTTP/1.1 : en clair, la mise à niveau h2c de HTTP/2 est refusée (400) par uvicorn.
+    // HTTP/1.1 : en clair, des serveurs refusent la mise à niveau h2c de HTTP/2 (400).
     private static final HttpClient HTTP = HttpClient.newBuilder()
         .version(HttpClient.Version.HTTP_1_1)
         .connectTimeout(Duration.ofSeconds(2))
