@@ -3,20 +3,19 @@ package dev.testanalytics.live;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.InetAddress;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.SecureRandom;
-import java.time.Duration;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -86,7 +85,7 @@ public final class LiveClient {
         this.eventPrefix = prefix;
         this.transport = transport;
         boolean live = enabled(env.get("TEST_ANALYTICS_LIVE"));
-        Map<String, String> saved = live ? cliConfig(env) : Map.of();
+        Map<String, String> saved = live ? cliConfig(env) : Collections.<String, String>emptyMap();
         this.url = trimSlash(first(env.get("TEST_ANALYTICS_URL"), saved.get("url")));
         this.key = first(env.get("TEST_ANALYTICS_API_KEY"), saved.get("api_key"));
         this.runId = live ? runIdOf(env) : null;
@@ -194,7 +193,7 @@ public final class LiveClient {
                 content.put("live_session_id", sessionId);
                 content.put("external_run_id", runId);
                 try {
-                    Files.writeString(file, Json.write(content));
+                    Files.write(file, Json.write(content).getBytes(StandardCharsets.UTF_8));
                 } catch (IOException ignored) {
                     // fichier facultatif
                 }
@@ -325,7 +324,7 @@ public final class LiveClient {
         if (enabled(env.get("TEST_ANALYTICS_LIVE_RESUME"))) {
             String file = env.getOrDefault("TEST_ANALYTICS_LIVE_SESSION_FILE", SESSION_FILE);
             try {
-                String resumed = Json.field(Files.readString(Paths.get(file)), "external_run_id");
+                String resumed = Json.field(read(Paths.get(file)), "external_run_id");
                 if (resumed != null) return resumed;
             } catch (IOException | RuntimeException ignored) {
                 // pas de fichier : nouvelle exécution
@@ -361,7 +360,7 @@ public final class LiveClient {
             file = Paths.get(base, "test-analytics", "config.json");
         }
         try {
-            String json = Files.readString(file);
+            String json = read(file);
             Map<String, String> config = new LinkedHashMap<>();
             String url = Json.field(json, "url");
             String key = Json.field(json, "api_key");
@@ -369,29 +368,46 @@ public final class LiveClient {
             if (key != null) config.put("api_key", key);
             return config;
         } catch (IOException | RuntimeException e) {
-            return Map.of();
+            return Collections.emptyMap();
         }
     }
 
     // --- Outils ---
 
-    // HTTP/1.1 : en clair, des serveurs refusent la mise à niveau h2c de HTTP/2 (400).
-    private static final HttpClient HTTP = HttpClient.newBuilder()
-        .version(HttpClient.Version.HTTP_1_1)
-        .connectTimeout(Duration.ofSeconds(2))
-        .build();
-
-    private static Response httpSend(String method, String url, Map<String, String> headers, byte[] body) throws IOException {
-        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(2));
-        headers.forEach(request::header);
-        request.method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofByteArray(body));
+    // HttpURLConnection (Java 8+) : HTTP/1.1, que tous les serveurs acceptent en clair.
+    static Response httpSend(String method, String url, Map<String, String> headers, byte[] body) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         try {
-            HttpResponse<String> response = HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
-            return new Response(response.statusCode(), response.body(), response.headers().firstValue("retry-after").orElse(null));
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IOException("interrompu", e);
+            connection.setConnectTimeout(2000);
+            connection.setReadTimeout(2000);
+            connection.setRequestMethod(method);
+            for (Map.Entry<String, String> header : headers.entrySet()) {
+                connection.setRequestProperty(header.getKey(), header.getValue());
+            }
+            if (body != null) {
+                connection.setDoOutput(true);
+                connection.setFixedLengthStreamingMode(body.length);
+                connection.getOutputStream().write(body);
+            }
+            int status = connection.getResponseCode();
+            InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+            return new Response(status, stream == null ? "" : readAll(stream), connection.getHeaderField("Retry-After"));
+        } finally {
+            connection.disconnect();
         }
+    }
+
+    static String readAll(InputStream stream) throws IOException {
+        try (InputStream in = stream) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] chunk = new byte[8192];
+            for (int n; (n = in.read(chunk)) > 0; ) out.write(chunk, 0, n);
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static String read(Path file) throws IOException {
+        return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
     }
 
     private static byte[] gzip(String text) throws IOException {

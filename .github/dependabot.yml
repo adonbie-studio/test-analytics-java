@@ -4,3 +4,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # Java 8 : TestNG 7.6+ exige Java 11 (dépendance de compilation, fournie par le projet).
+      - dependency-name: org.testng:testng
+        versions: [">=7.6"]

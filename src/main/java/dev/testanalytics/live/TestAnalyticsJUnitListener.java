@@ -1,6 +1,7 @@
 package dev.testanalytics.live;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -59,7 +60,7 @@ public class TestAnalyticsJUnitListener implements TestExecutionListener {
             started.put(id.getUniqueId(), System.nanoTime());
             test.put("attempt_no", attempt);
             test.put("worker_id", LiveClient.worker());
-            client.push("TEST_STARTED", Map.of("test", test));
+            client.push("TEST_STARTED", Collections.singletonMap("test", test));
         });
     }
 
@@ -76,7 +77,7 @@ public class TestAnalyticsJUnitListener implements TestExecutionListener {
             if (test == null) return;
             test.put("attempt_no", attempts.merge(id.getUniqueId(), 1, Integer::sum));
             test.put("status", "SKIPPED");
-            client.push("TEST_FINISHED", Map.of("test", test));
+            client.push("TEST_FINISHED", Collections.singletonMap("test", test));
         });
     }
 
@@ -91,7 +92,7 @@ public class TestAnalyticsJUnitListener implements TestExecutionListener {
             Long since = started.remove(id.getUniqueId());
             if (since != null) test.put("duration_ms", (System.nanoTime() - since) / 1_000_000);
             test.put("worker_id", LiveClient.worker());
-            client.push("TEST_FINISHED", Map.of("test", test));
+            client.push("TEST_FINISHED", Collections.singletonMap("test", test));
         });
     }
 
@@ -110,7 +111,7 @@ public class TestAnalyticsJUnitListener implements TestExecutionListener {
     /** Nom et suite du rapport Surefire ; null pour une source qui n'est pas une méthode. */
     static Map<String, Object> identity(TestIdentifier id) {
         Optional<MethodSource> source = id.getSource().filter(MethodSource.class::isInstance).map(MethodSource.class::cast);
-        if (source.isEmpty()) return null;
+        if (!source.isPresent()) return null;
         MethodSource method = source.get();
         String name = method.getMethodName();
         if (isInvocation(id)) {
@@ -119,7 +120,7 @@ public class TestAnalyticsJUnitListener implements TestExecutionListener {
         Map<String, Object> test = new LinkedHashMap<>();
         test.put("name", name);
         test.put("classname", method.getClassName());
-        test.put("suite_path", List.of(method.getClassName()));
+        test.put("suite_path", Collections.singletonList(method.getClassName()));
         return test;
     }
 

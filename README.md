@@ -1,13 +1,14 @@
 # test-analytics-live (Java)
 
 Listeners live de Test Analytics pour JUnit 5 (JUnit Platform) et TestNG, découverts par
-`ServiceLoader`, sans dépendance à l'exécution. Java 11 ou plus. Licence MIT.
+`ServiceLoader`, sans dépendance à l'exécution. Java 8 ou plus (testé de Java 8 à Java 27),
+TestNG 7.5 ou plus. Licence MIT.
 
 ```xml
 <dependency>
   <groupId>io.github.adonbie-studio</groupId>
   <artifactId>test-analytics-live</artifactId>
-  <version>1.0.1</version>
+  <version>1.1.0</version>
   <scope>test</scope>
 </dependency>
 ```

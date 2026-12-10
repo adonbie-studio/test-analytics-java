@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        java: [11, 21]
+        java: [8, 11, 17, 21, 25, 27]
     steps:
       # Sans action externe (seules les actions adonbie-studio sont autorisées) : dépôt public,
       # récupéré par git, sans jeton.
@@ -25,8 +25,28 @@ jobs:
           git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           git fetch -q --depth 1 origin "$GITHUB_REF"
           git checkout -q FETCH_HEAD
-      # JDK et Maven préinstallés sur les runners GitHub (JAVA_HOME_<version>_X64).
-      - run: JAVA_HOME="$(printenv JAVA_HOME_${{ matrix.java }}_X64)" mvn -B verify
+      # JDK préinstallé sur le runner (JAVA_HOME_<version>_X64), sinon Temurin téléchargé depuis
+      # Adoptium, somme SHA-256 vérifiée. Maven est préinstallé.
+      - name: JDK ${{ matrix.java }}
+        env:
+          JAVA_VERSION: ${{ matrix.java }}
+        run: |
+          home="$(printenv "JAVA_HOME_${JAVA_VERSION}_X64" || true)"
+          if [ -z "$home" ]; then
+            asset="$(curl -fsSL "https://api.adoptium.net/v3/assets/latest/${JAVA_VERSION}/hotspot?os=linux&architecture=x64&image_type=jdk&vendor=eclipse")"
+            link="$(printf '%s' "$asset" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["binary"]["package"]["link"])')"
+            sum="$(printf '%s' "$asset" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["binary"]["package"]["checksum"])')"
+            curl -fsSL -o "$RUNNER_TEMP/jdk.tar.gz" "$link"
+            echo "$sum  $RUNNER_TEMP/jdk.tar.gz" | sha256sum -c -
+            home="$RUNNER_TEMP/jdk"
+            mkdir -p "$home"
+            tar xzf "$RUNNER_TEMP/jdk.tar.gz" -C "$home" --strip-components=1
+          fi
+          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
+      - run: |
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version
+          mvn -B verify
 
   publish:
     if: startsWith(github.ref, 'refs/tags/v')

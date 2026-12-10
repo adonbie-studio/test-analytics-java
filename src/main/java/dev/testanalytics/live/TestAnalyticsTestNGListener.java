@@ -1,6 +1,7 @@
 package dev.testanalytics.live;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +40,7 @@ public class TestAnalyticsTestNGListener implements ITestListener, IExecutionLis
             Map<String, Object> test = identity(result);
             test.put("attempt_no", attempts.merge(key(test), 1, Integer::sum));
             test.put("worker_id", LiveClient.worker());
-            client.push("TEST_STARTED", Map.of("test", test));
+            client.push("TEST_STARTED", Collections.singletonMap("test", test));
         });
     }
 
@@ -85,7 +86,7 @@ public class TestAnalyticsTestNGListener implements ITestListener, IExecutionLis
             long duration = result.getEndMillis() - result.getStartMillis();
             if (duration >= 0 && result.getStartMillis() > 0) test.put("duration_ms", duration);
             test.put("worker_id", LiveClient.worker());
-            client.push("TEST_FINISHED", Map.of("test", test));
+            client.push("TEST_FINISHED", Collections.singletonMap("test", test));
         });
     }
 
@@ -101,7 +102,7 @@ public class TestAnalyticsTestNGListener implements ITestListener, IExecutionLis
         Map<String, Object> test = new LinkedHashMap<>();
         test.put("name", name.length() > 500 ? name.substring(0, 500) : name);
         test.put("classname", className);
-        test.put("suite_path", List.of(className));
+        test.put("suite_path", Collections.singletonList(className));
         return test;
     }
 

@@ -8,7 +8,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.adonbie-studio</groupId>
   <artifactId>test-analytics-live</artifactId>
-  <version>1.0.1</version>
+  <version>1.1.0</version>
   <name>Test Analytics live (JUnit 5, TestNG)</name>
   <description>Listeners live de Test Analytics pour JUnit 5 et TestNG, sans dépendance.</description>
   <url>https://github.com/adonbie-studio/test-analytics-java</url>
@@ -31,7 +31,8 @@
   </scm>
 
   <properties>
-    <maven.compiler.release>11</maven.compiler.release>
+    <maven.compiler.source>1.8</maven.compiler.source>
+    <maven.compiler.target>1.8</maven.compiler.target>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <junit.version>5.11.3</junit.version>
   </properties>
@@ -46,7 +47,8 @@
     <dependency>
       <groupId>org.testng</groupId>
       <artifactId>testng</artifactId>
-      <version>7.10.2</version>
+      <!-- Dernière TestNG pour Java 8 : le listener compilé ici marche aussi avec TestNG 7.6+. -->
+      <version>7.5.1</version>
       <scope>provided</scope>
     </dependency>
     <dependency>
