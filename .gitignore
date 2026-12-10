@@ -5,3 +5,5 @@ dist/
 node_modules/
 target/
 .test-analytics-live.json
+.DS_Store
+.idea/
